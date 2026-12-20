@@ -1,0 +1,53 @@
+# MP Widgets CSRF Fix
+
+Fixes the MinistryPlatform widget error **"There was an error creating your registration"** (and other widget forms that fail to submit) for visitors whose internet connection changes while they're on the page.
+
+## The problem
+
+MP widgets get a security token (a CSRF token) when the page loads and reuse it for up to 30 minutes. The token contains the visitor's IP address, so the server rejects the submission if that address has changed. That happens a lot:
+
+- iPhones and Macs using **iCloud Private Relay**, which can send each connection out a different address
+- Phones moving between **Wi-Fi and cellular**
+- **VPNs** and security apps
+- A page left open for a long time before submitting
+
+The visitor just sees a generic error, and it keeps failing until they reload the page. If people have told you registration "sometimes doesn't work," especially from iPhones, this is a likely cause.
+
+## The fix
+
+This script gets a fresh token right before each widget submission and sends it with the request. If the server still rejects it, the script gets a new token and tries once more. It doesn't change any MP widget code, and it only touches widget submissions to your MP server.
+
+## Install
+
+Add one line to your website's `<head>`, **above** your MP widget scripts (`MPWidgets.js`):
+
+```html
+<script src="https://cdn.jsdelivr.net/gh/Dream-City-Church/mp-widgets-csrf-fix@v1.0.0/mp-widgets-csrf-fix.js"></script>
+```
+
+That's it. The script finds your MP address from the `MPWidgets.js` tag already on the page.
+
+On WordPress, put the line wherever your theme or a header-scripts plugin adds code to every page. Put it on every page that has MP widgets (events, forms, groups, giving), not just one.
+
+If your widgets are loaded some other way, tell the script your MP address:
+
+```html
+<script src="https://cdn.jsdelivr.net/gh/Dream-City-Church/mp-widgets-csrf-fix@v1.0.0/mp-widgets-csrf-fix.js"
+        data-mp-host="https://my.yourchurch.org"></script>
+```
+
+## Check that it's working
+
+On a page with MP widgets, open your browser's developer console (F12 on Windows, Option+Command+I on a Mac) and type:
+
+```js
+mpCsrfFix.status()
+```
+
+You should see `active: true` and your MP address under `mpHosts`. After someone submits a widget, the counters show how many fresh tokens it fetched and how many retries it made.
+
+## Notes
+
+- Works with self-hosted and MP-hosted sites, and with or without Cloudflare.
+- Safe to remove at any time. Your widgets just go back to their normal behavior.
+- This is a workaround. The real fix is for MP to tie widget tokens to the browser session instead of the IP address.
