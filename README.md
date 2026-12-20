@@ -50,4 +50,13 @@ You should see `active: true` and your MP address under `mpHosts`. After someone
 
 - Works with self-hosted and MP-hosted sites, and with or without Cloudflare.
 - Safe to remove at any time. Your widgets just go back to their normal behavior.
-- This is a workaround. The real fix is for MP to tie widget tokens to the browser session instead of the IP address.
+
+## This is a workaround
+
+The script works around how MP builds widget tokens. It doesn't fix the cause. A visitor's IP address isn't a reliable way to identify them anymore, because phones, privacy features and VPNs change it all the time. The token should be tied to something that stays the same for the whole visit, like the browser session.
+
+We've asked MinistryPlatform to make that change on the Idea Board. If your church uses MP widgets, please add your vote:
+
+**[Bind widget CSRF tokens to the session instead of the visitor's IP](https://customer.ministryplatform.com/idea/board/27/widgets/27684)**
+
+Once MP fixes it, you can remove this script.
