@@ -29,7 +29,7 @@ That's it. The script finds your MP address from the `MPWidgets.js` tag already 
 
 ### Updates
 
-The `@1` in that link means you always get the newest 1.x version, so fixes reach your site without you changing anything. New versions can take up to a day to show up. A future 2.0 that changes how the script works won't load until you change the link yourself.
+The `@1` in that link means you always get the newest 1.x version, so fixes reach your site without you changing anything. A new version can take several hours to show up, because the CDN caches which version is newest. A future 2.0 that changes how the script works won't load until you change the link yourself.
 
 If you'd rather control exactly when your site changes, use a specific version instead, such as `@1.1.0`, and update the link when you're ready. All versions are listed under [Releases](https://github.com/Dream-City-Church/mp-widgets-csrf-fix/releases).
 
