@@ -34,7 +34,6 @@
 
   var STORAGE_KEY = 'mpp-widgets_CSRFToken'; // where the stock widgets keep the token
   var HEADER = 'X-CSRF-Token';
-  var REUSE_MS = 20000;                       // reuse a fresh token for up to 20 seconds
   var WIDGET_SCRIPT_RE = /\/widgets\/dist\/MPWidgets\.js/i;
 
   var me = document.currentScript;
@@ -43,9 +42,8 @@
   if (!nativeFetch) return;
 
   var hosts = null;    // MP origins this script acts for
-  var cached = {};     // origin|credentials mode -> { token, at }
   var pending = {};    // origin|credentials mode -> in-flight token request
-  var stats = { refreshed: 0, retried: 0, retryPassed: 0, tokenErrors: 0 };
+  var stats = { refreshed: 0, tokenErrors: 0, retried: 0, retrySucceeded: 0, retryRejectedAgain: 0, retryOtherStatus: 0 };
 
   function originOf(url) {
     try { return new URL(url, location.href).origin.toLowerCase(); } catch (e) { return null; }
@@ -102,26 +100,30 @@
     return (init && init.credentials) || (input instanceof Request ? input.credentials : 'same-origin');
   }
 
-  function getToken(origin, mode, force) {
+  // Gets a new token for every submission. Calls made at the same moment share
+  // one request; a retry always gets its own.
+  function getToken(origin, mode, isRetry) {
     var key = origin + '|' + mode;
-    var c = cached[key];
-    if (!force && c && Date.now() - c.at < REUSE_MS) return Promise.resolve(c.token);
-    if (pending[key]) return pending[key];
-    pending[key] = nativeFetch(origin + '/widgets/Home/CSRFToken', { credentials: mode, cache: 'no-store' })
+    if (!isRetry && pending[key]) return pending[key];
+    var request = nativeFetch(origin + '/widgets/Home/CSRFToken', { credentials: mode, cache: 'no-store' })
       .then(function (r) {
         if (!r.ok) throw new Error('CSRFToken ' + r.status);
         return r.json();
       })
       .then(function (data) {
         if (!data || !data.token) throw new Error('CSRFToken: no token');
-        cached[key] = { token: data.token, at: Date.now() };
         stats.refreshed++;
-        try { sessionStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (e) { /* storage blocked */ }
+        // Keep the widgets' own stored token current too. The widgets keep one
+        // token per page, so only do this for the page's main MP host.
+        if (origin === mpHosts()[0]) {
+          try { sessionStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (e) { /* storage blocked */ }
+        }
         return data.token;
       })
       .catch(function (err) { stats.tokenErrors++; throw err; })
-      .finally(function () { pending[key] = null; });
-    return pending[key];
+      .finally(function () { if (pending[key] === request) pending[key] = null; });
+    if (!isRetry) pending[key] = request;
+    return request;
   }
 
   function withToken(input, init, token) {
@@ -153,8 +155,12 @@
         stats.retried++;
         return getToken(origin, mode, true).then(function (token) {
           return nativeFetch(spare, withToken(spare, init, token)).then(function (r2) {
-            if (r2.ok || r2.status === 401) stats.retryPassed++;
-            return r2;
+            return isCsrfRejection(r2).then(function (again) {
+              if (r2.ok) stats.retrySucceeded++;
+              else if (again) stats.retryRejectedAgain++;
+              else stats.retryOtherStatus++; // e.g. 401 not signed in: the token was accepted
+              return r2;
+            });
           });
         }, function () { return resp; });
       });
@@ -162,7 +168,7 @@
   };
 
   window.mpCsrfFix = {
-    version: '1.0.0',
+    version: '1.1.0',
     status: function () {
       var h = mpHosts();
       return {
@@ -170,9 +176,11 @@
         mpHosts: h,
         detectedFrom: configured ? 'data-mp-host attribute' : (h.length ? 'MPWidgets.js script tag' : 'not found yet'),
         freshTokens: stats.refreshed,
+        tokenErrors: stats.tokenErrors,
         retries: stats.retried,
-        retriesPassed: stats.retryPassed,
-        tokenErrors: stats.tokenErrors
+        retriesSucceeded: stats.retrySucceeded,
+        retriesRejectedAgain: stats.retryRejectedAgain,
+        retriesOtherStatus: stats.retryOtherStatus
       };
     }
   };
