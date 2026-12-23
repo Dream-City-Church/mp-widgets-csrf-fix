@@ -22,17 +22,23 @@ This script gets a fresh token right before each widget submission and sends it 
 Add one line to your website's `<head>`, **above** your MP widget scripts (`MPWidgets.js`):
 
 ```html
-<script src="https://cdn.jsdelivr.net/gh/Dream-City-Church/mp-widgets-csrf-fix@v1.0.0/mp-widgets-csrf-fix.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/Dream-City-Church/mp-widgets-csrf-fix@1/mp-widgets-csrf-fix.js"></script>
 ```
 
 That's it. The script finds your MP address from the `MPWidgets.js` tag already on the page.
+
+### Updates
+
+The `@1` in that link means you always get the newest 1.x version, so fixes reach your site without you changing anything. New versions can take up to a day to show up. A future 2.0 that changes how the script works won't load until you change the link yourself.
+
+If you'd rather control exactly when your site changes, use a specific version instead, such as `@1.1.0`, and update the link when you're ready. All versions are listed under [Releases](https://github.com/Dream-City-Church/mp-widgets-csrf-fix/releases).
 
 On WordPress, put the line wherever your theme or a header-scripts plugin adds code to every page. Put it on every page that has MP widgets (events, forms, groups, giving), not just one.
 
 If your widgets are loaded some other way, tell the script your MP address:
 
 ```html
-<script src="https://cdn.jsdelivr.net/gh/Dream-City-Church/mp-widgets-csrf-fix@v1.0.0/mp-widgets-csrf-fix.js"
+<script src="https://cdn.jsdelivr.net/gh/Dream-City-Church/mp-widgets-csrf-fix@1/mp-widgets-csrf-fix.js"
         data-mp-host="https://my.yourchurch.org"></script>
 ```
 
